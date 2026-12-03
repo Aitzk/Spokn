@@ -1,0 +1,210 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+
+/*
+ * Design tokens. Black, white and orange: near-black surfaces, crisp white
+ * type, and a signature orange for the mic, active states and anything live. Utilities such as
+ * bg-app / text-muted / border-line resolve to these variables, so the light
+ * theme only redefines the variables.
+ */
+@theme {
+  --font-sans: 'Geist Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', 'Consolas', ui-monospace, monospace;
+
+  --color-app: #0a0a0a;
+  --color-sidebar: #0e0e0e;
+  --color-surface: #131313;
+  --color-surface-2: #1a1a1a;
+  --color-surface-3: #232323;
+  --color-line: #262626;
+  --color-line-soft: #1e1e1e;
+  --color-line-strong: #333333;
+  --color-fg: #fafafa;
+  --color-muted: #a3a3a3;
+  --color-faint: #6b6b6b;
+  --color-accent: #ff6b1a;
+  --color-accent-2: #ffa24d;
+  --color-accent-soft: rgb(255 107 26 / 0.12);
+  --color-on-accent: #0a0a0a;
+  --color-primary: #ff6b1a;
+  --color-primary-hover: #ff8236;
+  --color-on-primary: #0a0a0a;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-danger: #f05252;
+  --color-recording: #ff6b1a;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+
+  --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.2), 0 16px 40px -12px rgb(0 0 0 / 0.55);
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.25);
+
+  --animate-ripple: ripple 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  @keyframes ripple {
+    0% {
+      transform: scale(0.8);
+      opacity: 0.65;
+    }
+    100% {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  @keyframes shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+  --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+}
+
+[data-theme='light'] {
+  --color-app: #ffffff;
+  --color-sidebar: #f7f7f7;
+  --color-surface: #ffffff;
+  --color-surface-2: #f3f3f3;
+  --color-surface-3: #e9e9e9;
+  --color-line: #e5e5e5;
+  --color-line-soft: #efefef;
+  --color-line-strong: #d4d4d4;
+  --color-fg: #0a0a0a;
+  --color-muted: #525252;
+  --color-faint: #8a8a8a;
+  --color-accent: #f25c05;
+  --color-accent-2: #ff8a2a;
+  --color-accent-soft: rgb(242 92 5 / 0.1);
+  --color-on-accent: #ffffff;
+  --color-primary: #f25c05;
+  --color-primary-hover: #e05200;
+  --color-on-primary: #ffffff;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-recording: #f25c05;
+  --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.06), 0 16px 40px -14px rgb(0 0 0 / 0.2);
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  html {
+    color-scheme: dark;
+  }
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+  body {
+    margin: 0;
+    background: var(--color-app);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    letter-spacing: -0.003em;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+    user-select: none;
+    overflow: hidden;
+  }
+  input,
+  textarea,
+  [data-selectable] {
+    user-select: text;
+  }
+  ::selection {
+    background: rgb(255 107 26 / 0.3);
+  }
+  button {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(255 107 26 / 0.7);
+    outline-offset: 1px;
+    border-radius: 6px;
+  }
+  /* Overlay window: fully transparent so only the pill is visible. */
+  html.overlay,
+  html.overlay body {
+    background: transparent;
+  }
+}
+
+/*
+ * App backdrop: three stacked layers so the black has depth instead of being
+ * a flat fill: ambient orange light, a faint dot grid, and fine film grain.
+ * Rendered once behind the whole window (see App.tsx); purely decorative.
+ */
+.backdrop-glow {
+  background:
+    radial-gradient(900px 520px at 92% -12%, rgb(255 107 26 / 0.11), transparent 62%),
+    radial-gradient(700px 420px at -8% 112%, rgb(255 107 26 / 0.06), transparent 62%);
+}
+.backdrop-dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(120% 90% at 60% 0%, black 20%, transparent 75%);
+}
+.backdrop-grain {
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+[data-theme='light'] .backdrop-glow {
+  background:
+    radial-gradient(900px 520px at 92% -12%, rgb(242 92 5 / 0.09), transparent 62%),
+    radial-gradient(700px 420px at -8% 112%, rgb(242 92 5 / 0.05), transparent 62%);
+}
+[data-theme='light'] .backdrop-dots {
+  background-image: radial-gradient(rgb(0 0 0 / 0.08) 1px, transparent 1.3px);
+}
+[data-theme='light'] .backdrop-grain {
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+@layer utilities {
+  .drag {
+    -webkit-app-region: drag;
+  }
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Thin, quiet scrollbars like native apps. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-line-strong);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
