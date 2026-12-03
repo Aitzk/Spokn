@@ -12,6 +12,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bars, cn, CustomizeHint, Eyebrow, Keycap, Logo, LogoMark, Reveal, ShortcutKeys } from '../components/brand'
 import { WindowsIcon } from './Hero'
 
+/**
+ * Where the download button points. Locally the dev server serves the installer
+ * from release/; the public site links to the GitHub release (override with
+ * VITE_DOWNLOAD_URL).
+ */
+const DOWNLOAD_URL =
+  import.meta.env.VITE_DOWNLOAD_URL ??
+  (import.meta.env.DEV
+    ? '/download/Spokn-Setup.exe'
+    : 'https://github.com/Aitzk/Spokn/releases/download/v1.0.0/Spokn-Setup-1.0.0.exe')
+
 /* ------------------------------------------------------------------ Nav */
 
 export function Nav() {
@@ -520,7 +531,7 @@ export function Download() {
         </Reveal>
         <Reveal delay={0.15} className="mt-10 flex flex-col items-center gap-3">
           <a
-            href="/download/Spokn-Setup.exe"
+            href={DOWNLOAD_URL}
             className="group relative inline-flex h-14 items-center gap-3 overflow-hidden rounded-full bg-orange px-8 text-[16px] font-bold text-ink shadow-[0_14px_50px_-8px_rgba(255,107,26,0.8)] transition-transform hover:scale-[1.04] active:scale-[0.98]"
           >
             <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
