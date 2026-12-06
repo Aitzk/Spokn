@@ -175,9 +175,52 @@ export function SettingsPage({
             <ShortcutRecorder
               value={dictation.shortcut}
               onChange={(shortcut) => {
+                if (shortcut === dictation.askShortcut) {
+                  toast.error('That key is already your Ask shortcut')
+                  return
+                }
                 void updateSettings({ dictation: { shortcut } })
                 toast.success(`Shortcut set to ${formatShortcut(shortcut)}`)
               }}
+            />
+          </SettingRow>
+          <SettingRow
+            title="Ask shortcut"
+            align="start"
+            description="Hold this and ask a question: the answer is typed where your cursor is. Select text first and say what to change, like “make this more formal”, and Spokn rewrites it."
+          >
+            <ShortcutRecorder
+              value={dictation.askShortcut}
+              onChange={(askShortcut) => {
+                if (askShortcut === dictation.shortcut) {
+                  toast.error('That key is already your dictation shortcut')
+                  return
+                }
+                void updateSettings({ dictation: { askShortcut } })
+                toast.success(`Ask shortcut set to ${formatShortcut(askShortcut)}`)
+              }}
+            />
+          </SettingRow>
+          <SettingRow
+            title="Ask answers"
+            description={
+              dictation.askOutput === 'auto'
+                ? 'Typed when you’re clicked into a text box. Otherwise the answer shows in a card and is copied.'
+                : dictation.askOutput === 'insert'
+                  ? 'Answers are always typed at your cursor, like dictation.'
+                  : 'Answers always appear in a card above the pill and are copied, so you choose where to paste.'
+            }
+          >
+            <Segmented
+              layoutId="settings-ask-output"
+              size="sm"
+              value={dictation.askOutput}
+              onChange={(askOutput) => void updateSettings({ dictation: { askOutput } })}
+              options={[
+                { value: 'auto', label: 'Automatic' },
+                { value: 'insert', label: 'Always type' },
+                { value: 'card', label: 'Always copy' }
+              ]}
             />
           </SettingRow>
           <SettingRow title="Writing style" description={STYLE_HINTS[dictation.style]}>

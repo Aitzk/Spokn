@@ -177,7 +177,7 @@ export function toPlain(text: string): string {
     .trim()
 }
 
-function cleanupRules(settings: Settings, vocabulary: DictionaryEntry[]): string[] {
+function cleanupRules(settings: Settings, vocabulary: DictionaryEntry[], keepPhrases: string[]): string[] {
   const casual = settings.dictation.style === 'casual'
   const rules = [
     'You clean up dictated text. Return ONLY the cleaned text, nothing else.',
@@ -195,6 +195,13 @@ function cleanupRules(settings: Settings, vocabulary: DictionaryEntry[]): string
   if (vocabulary.length) {
     rules.push(`Spell these exactly as written when they appear: ${vocabulary.map((v) => v.term).join(', ')}.`)
   }
+  if (keepPhrases.length) {
+    rules.push(
+      `These are shortcut phrases. If the speaker says one, keep its words exactly, do not rephrase or expand it: ${keepPhrases
+        .map((p) => `"${p}"`)
+        .join(', ')}.`
+    )
+  }
   return rules
 }
 
@@ -205,7 +212,12 @@ function cleanupRules(settings: Settings, vocabulary: DictionaryEntry[]): string
  *  - casual:   light AI cleanup (no rewording), then texting format
  * Polished and Casual remove fillers when "Remove filler words" is on.
  */
-export async function cleanup(raw: string, settings: Settings, vocabulary: DictionaryEntry[]): Promise<string> {
+export async function cleanup(
+  raw: string,
+  settings: Settings,
+  vocabulary: DictionaryEntry[],
+  keepPhrases: string[] = []
+): Promise<string> {
   const style = settings.dictation.style
   if (style === 'raw') return toPlain(raw)
 
@@ -226,7 +238,7 @@ export async function cleanup(raw: string, settings: Settings, vocabulary: Dicti
           temperature: 0.1,
           max_completion_tokens: 2048,
           messages: [
-            { role: 'system', content: cleanupRules(settings, vocabulary).join('\n') },
+            { role: 'system', content: cleanupRules(settings, vocabulary, keepPhrases).join('\n') },
             { role: 'user', content: `<transcript>\n${raw}\n</transcript>` }
           ]
         })
@@ -243,4 +255,101 @@ export async function cleanup(raw: string, settings: Settings, vocabulary: Dicti
     console.warn('[groq] cleanup failed, using basic cleanup:', (error as Error).message)
     return fallback
   }
+}
+// ---------- Ask mode ----------
+
+// Answers benefit from a stronger model; speed still matters, so reasoning is kept short.
+const ASK_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant']
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English', es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese',
+  nl: 'Dutch', pl: 'Polish', tr: 'Turkish', ja: 'Japanese', zh: 'Chinese'
+}
+
+function askRules(selection: string | null, settings: Settings): string[] {
+  const lang = LANGUAGE_NAMES[settings.dictation.language]
+  const common = [
+    'Your output is typed directly into the user\'s document or text box at their cursor, so output only the final text.',
+    'No markdown: no **bold**, no # headings, no bullet symbols, no code fences, no LaTeX. Plain text only; use simple line breaks if a list is really needed.',
+    'Never add a preamble ("Sure", "Here is"), a sign-off, quotes around the result or any explanation of what you did.',
+    'The request was spoken aloud and transcribed, so ignore filler words and small transcription mistakes.',
+    lang ? `Write in ${lang} unless the request asks for another language.` : 'Write in the language of the request unless it asks for another language.'
+  ]
+  if (selection !== null) {
+    return [
+      'You are Spokn, a writing assistant. The user selected some text and spoke an instruction about it.',
+      'Apply the instruction to the selected text and output ONLY the resulting text, which replaces the selection.',
+      'If the instruction is a question about the text rather than an edit (e.g. "what does this mean", "summarize this"), output the answer instead.',
+      'Keep the original formatting, line breaks and language unless the instruction says otherwise.',
+      ...common
+    ]
+  }
+  return [
+    'You are Spokn, a voice assistant. The user held a key, spoke a question or request, and your reply is typed where their cursor is.',
+    'Answer directly and concisely. For calculations, conversions and facts, output just the result (e.g. "what is five plus ten" -> "15").',
+    'When asked to write something (an email, a message, a paragraph), output that text itself, ready to use.',
+    'Keep answers short unless the request asks for detail.',
+    'Earlier questions and answers in this conversation are context: resolve follow-ups like "how tall is that?" or "and in feet?" using them.',
+    ...common
+  ]
+}
+
+/** Strip markdown the model may add anyway, so it types cleanly into any app. */
+function plainText(text: string): string {
+  return text
+    .replace(/^```[\w-]*\n?|\n?```$/g, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\s*[*]\s+/gm, '- ')
+    .trim()
+}
+
+/** An earlier question and answer, so follow-ups like "how tall is that?" make sense. */
+export interface AskTurn {
+  question: string
+  answer: string
+}
+
+/** Ask mode: answer a spoken question, or apply a spoken instruction to selected text. */
+export async function ask(
+  request: string,
+  selection: string | null,
+  settings: Settings,
+  previous: AskTurn[] = []
+): Promise<string> {
+  const key = await requireKey()
+  const model = await pickModel(key, ASK_MODELS, 'cleanup')
+  const reasoning = model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low', include_reasoning: false } : {}
+  const content =
+    selection !== null
+      ? `<instruction>\n${request}\n</instruction>\n<selected_text>\n${selection}\n</selected_text>`
+      : request
+  const res = await groqFetch(
+    '/chat/completions',
+    key,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        temperature: 0.3,
+        max_completion_tokens: 4096,
+        ...reasoning,
+        messages: [
+          { role: 'system', content: askRules(selection, settings).join('\n') },
+          ...previous.flatMap((t) => [
+            { role: 'user', content: t.question },
+            { role: 'assistant', content: t.answer }
+          ]),
+          { role: 'user', content }
+        ]
+      })
+    },
+    45_000
+  )
+  const body = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
+  const text = plainText(body.choices?.[0]?.message?.content ?? '')
+  if (!text) throw new GroqError('No answer, try again')
+  return text
 }

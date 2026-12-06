@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, BookA, Check, KeyRound, Mic, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BookA, Check, KeyRound, Mic, Sparkles, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { PageId, WritingStyle } from '../../../shared/types'
@@ -77,10 +77,12 @@ export function OverviewPage({ onNavigate }: { onNavigate(page: PageId, section?
   const intro = useIntro()
   const elapsed = useElapsed(recording.startedAt)
   const [starting, setStarting] = useState(false)
-  const week = useWeeklyWords(history)
+  // Stats count your own dictated words, not Ask mode answers.
+  const dictations = history.filter((e) => e.kind !== 'ask')
+  const week = useWeeklyWords(dictations)
 
-  const words = history.reduce((sum, e) => sum + e.wordCount, 0)
-  const spokenMinutes = history.reduce((sum, e) => sum + e.durationMs, 0) / 60_000
+  const words = dictations.reduce((sum, e) => sum + e.wordCount, 0)
+  const spokenMinutes = dictations.reduce((sum, e) => sum + e.durationMs, 0) / 60_000
   const savedMinutes = Math.max(0, words / TYPING_WPM - spokenMinutes)
   const weekWords = week.reduce((s, d) => s + d.words, 0)
   const micLabel =
@@ -179,6 +181,17 @@ export function OverviewPage({ onNavigate }: { onNavigate(page: PageId, section?
             <span>to talk</span>
           </h2>
           <p className="mt-3 text-[13px] text-muted">Works in any app. Let go and your words appear at the cursor.</p>
+          {settings && (
+            <button
+              onClick={() => onNavigate('settings', 'dictation')}
+              className="mt-2.5 flex items-center gap-1.5 text-[12.5px] text-faint transition-colors hover:text-fg"
+            >
+              <Sparkles className="size-3.5 text-accent" strokeWidth={2.25} />
+              Hold
+              <Shortcut value={settings.dictation.askShortcut} className="[&_kbd]:h-5 [&_kbd]:text-[11px]" />
+              to ask a question or rewrite selected text
+            </button>
+          )}
 
           {/* Writing style: plain text tabs */}
           {settings && (
@@ -228,7 +241,7 @@ export function OverviewPage({ onNavigate }: { onNavigate(page: PageId, section?
             {words.toLocaleString()}
           </div>
           <div className="mt-1.5 text-[12px] text-faint">
-            in {history.length} {history.length === 1 ? 'session' : 'sessions'}
+            in {dictations.length} {dictations.length === 1 ? 'session' : 'sessions'}
           </div>
         </div>
         <div className="flex items-end justify-between border-l border-line py-5 pl-6">
@@ -266,9 +279,14 @@ export function OverviewPage({ onNavigate }: { onNavigate(page: PageId, section?
                   data-selectable
                   className="min-w-0 flex-1 truncate text-[14px] text-muted transition-colors group-hover:text-fg"
                 >
+                  {entry.kind === 'ask' && (
+                    <Sparkles className="mr-1.5 inline size-3.5 -translate-y-px text-accent" strokeWidth={2.25} />
+                  )}
                   {entry.text}
                 </p>
-                <span className="tabular shrink-0 text-[12px] text-faint">{entry.wordCount} words</span>
+                <span className="tabular shrink-0 text-[12px] text-faint">
+                  {entry.kind === 'ask' ? (entry.edited ? 'Edited' : 'Answer') : `${entry.wordCount} words`}
+                </span>
               </div>
             ))}
           </div>

@@ -144,26 +144,59 @@ export function Bars({
 
 export type PillState = 'recording' | 'processing' | 'success'
 
-/** The Spokn floating pill, recreated for the site. */
-export function Pill({ state, seconds }: { state: PillState; seconds: number }) {
+/** The orange four-point sparkle used for Ask mode. */
+export function Sparkle({ className = 'size-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path d="M10 2.5l1.9 5.6 5.6 1.9-5.6 1.9L10 17.5l-1.9-5.6L2.5 10l5.6-1.9z" fill="#ff8a3d" />
+      <path d="M18.5 13.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z" fill="#ff8a3d" />
+    </svg>
+  )
+}
+
+function PulsingSparkle({ className }: { className?: string }) {
+  return (
+    <motion.span
+      className="grid shrink-0 place-items-center"
+      animate={{ scale: [1, 1.15, 1], rotate: [0, 12, 0] }}
+      transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+    >
+      <Sparkle className={className} />
+    </motion.span>
+  )
+}
+
+/** The Spokn floating pill, recreated for the site (same look as the app). */
+export function Pill({
+  state,
+  seconds,
+  mode = 'dictate',
+  message
+}: {
+  state: PillState
+  seconds: number
+  mode?: 'dictate' | 'ask'
+  message?: string
+}) {
+  const ask = mode === 'ask'
   return (
     <motion.div
       initial={false}
       animate={{ width: state === 'recording' ? 256 : 210 }}
       transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-      className={cn(
-        'relative flex h-[50px] items-center overflow-hidden rounded-full border bg-ink px-4',
-        state === 'recording' ? 'border-orange/50' : 'border-white/10'
-      )}
-      style={{ boxShadow: '0 14px 40px -10px rgba(255,107,26,0.55), inset 0 1px 0 rgba(255,255,255,0.06)' }}
+      className="relative flex h-[50px] items-center overflow-hidden rounded-full border border-white/[0.12] bg-ink px-4"
+      style={{ boxShadow: '0 8px 24px -10px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.06)' }}
     >
-      <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-orange/80 to-transparent" />
       {state === 'recording' && (
         <motion.div key="rec" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex w-full items-center gap-3">
-          <span className="relative grid size-5 place-items-center">
-            <span className="absolute inset-0 animate-ripple rounded-full bg-orange" />
-            <span className="relative size-2.5 rounded-full bg-orange" />
-          </span>
+          {ask ? (
+            <PulsingSparkle className="size-[18px]" />
+          ) : (
+            <span className="relative grid size-5 place-items-center">
+              <span className="absolute inset-0 animate-ripple rounded-full bg-orange" />
+              <span className="relative size-2.5 rounded-full bg-orange" />
+            </span>
+          )}
           <Bars count={24} height={22} width={3} gap={2.5} className="flex-1" />
           <span className="w-9 text-right text-[12.5px] font-semibold text-white tabular-nums">
             0:{String(seconds).padStart(2, '0')}
@@ -172,18 +205,22 @@ export function Pill({ state, seconds }: { state: PillState; seconds: number }) 
       )}
       {state === 'processing' && (
         <motion.div key="proc" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex w-full items-center justify-center gap-3">
-          <span className="flex h-4 items-end gap-[3px]">
-            {[0, 0.15, 0.3].map((d) => (
-              <motion.span
-                key={d}
-                className="w-[3px] rounded-full bg-gradient-to-t from-orange to-orange-2"
-                animate={{ height: ['30%', '100%', '30%'] }}
-                transition={{ duration: 0.7, repeat: Infinity, delay: d }}
-              />
-            ))}
-          </span>
+          {ask ? (
+            <PulsingSparkle className="size-4" />
+          ) : (
+            <span className="flex h-4 items-end gap-[3px]">
+              {[0, 0.15, 0.3].map((d) => (
+                <motion.span
+                  key={d}
+                  className="w-[3px] rounded-full bg-gradient-to-t from-orange to-orange-2"
+                  animate={{ height: ['30%', '100%', '30%'] }}
+                  transition={{ duration: 0.7, repeat: Infinity, delay: d }}
+                />
+              ))}
+            </span>
+          )}
           <span className="animate-shimmer bg-[linear-gradient(90deg,#fff_30%,#ffa24d_50%,#fff_70%)] bg-[length:200%_100%] bg-clip-text text-[13.5px] font-semibold text-transparent">
-            Transcribing
+            {ask ? 'Thinking' : 'Transcribing'}
           </span>
         </motion.div>
       )}
@@ -199,7 +236,7 @@ export function Pill({ state, seconds }: { state: PillState; seconds: number }) 
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
           </motion.span>
-          <span className="text-[13.5px] font-semibold text-white">Text inserted</span>
+          <span className="text-[13.5px] font-semibold text-white">{message ?? 'Text inserted'}</span>
         </motion.div>
       )}
     </motion.div>

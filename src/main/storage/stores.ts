@@ -3,22 +3,26 @@ import {
   DEFAULT_SETTINGS,
   type DictionaryEntry,
   type DictionaryInput,
+  type Snippet,
+  type SnippetInput,
   type HistoryEntry,
   type Settings,
   type SettingsPatch
 } from '../../shared/types'
 import { JsonStore } from './jsonStore'
-import { isRecord, sanitizeDictionaryInput, sanitizeSettings } from './validation'
+import { isRecord, sanitizeDictionaryInput, sanitizeSettings, sanitizeSnippetInput } from './validation'
 
 let settingsStore: JsonStore<Settings>
 let historyStore: JsonStore<HistoryEntry[]>
 let dictionaryStore: JsonStore<DictionaryEntry[]>
+let snippetStore: JsonStore<Snippet[]>
 
 /** Must be called after app 'ready' (needs the userData path). */
 export function initStores(): void {
   settingsStore = new JsonStore('settings.json', () => structuredClone(DEFAULT_SETTINGS), sanitizeSettings)
   historyStore = new JsonStore('history.json', () => [], sanitizeHistory)
   dictionaryStore = new JsonStore('dictionary.json', () => [], sanitizeDictionary)
+  snippetStore = new JsonStore('snippets.json', () => [], sanitizeSnippets)
 }
 
 // ---------- Settings ----------
@@ -32,6 +36,9 @@ export const settings = {
       audio: { ...current.audio, ...patch.audio },
       dictation: { ...current.dictation, ...patch.dictation },
       privacy: { ...current.privacy, ...patch.privacy }
+    }
+    if (merged.dictation.shortcut === merged.dictation.askShortcut) {
+      throw new Error('Dictation and Ask need different shortcuts.')
     }
     return settingsStore.write(sanitizeSettings(merged))
   },
@@ -145,4 +152,56 @@ export const dictionary = {
     return sortedDictionary()
   },
   delete: () => dictionaryStore.delete()
+}
+
+// ---------- Snippets ----------
+
+function sanitizeSnippets(raw: unknown): Snippet[] {
+  if (!Array.isArray(raw)) return []
+  const out: Snippet[] = []
+  for (const e of raw) {
+    if (!isRecord(e) || typeof e.id !== 'string') continue
+    const input = sanitizeSnippetInput(e)
+    if (!input) continue
+    const now = new Date().toISOString()
+    out.push({
+      id: e.id,
+      ...input,
+      createdAt: typeof e.createdAt === 'string' ? e.createdAt : now,
+      updatedAt: typeof e.updatedAt === 'string' ? e.updatedAt : now
+    })
+  }
+  return out
+}
+
+const sortedSnippets = (): Snippet[] =>
+  [...snippetStore.read()].sort((a, b) => a.trigger.localeCompare(b.trigger, undefined, { sensitivity: 'base' }))
+
+function assertUniqueTrigger(trigger: string, ignoreId?: string): void {
+  const key = trigger.toLocaleLowerCase()
+  if (snippetStore.read().some((s) => s.id !== ignoreId && s.trigger.toLocaleLowerCase() === key)) {
+    throw new Error(`You already have a snippet for "${trigger}".`)
+  }
+}
+
+export const snippets = {
+  list: sortedSnippets,
+  add(input: SnippetInput): Snippet[] {
+    assertUniqueTrigger(input.trigger)
+    const now = new Date().toISOString()
+    snippetStore.write([...snippetStore.read(), { id: randomUUID(), ...input, createdAt: now, updatedAt: now }])
+    return sortedSnippets()
+  },
+  update(id: string, input: SnippetInput): Snippet[] {
+    assertUniqueTrigger(input.trigger, id)
+    const all = snippetStore.read()
+    if (!all.some((s) => s.id === id)) throw new Error('That snippet no longer exists.')
+    snippetStore.write(all.map((s) => (s.id === id ? { ...s, ...input, updatedAt: new Date().toISOString() } : s)))
+    return sortedSnippets()
+  },
+  remove(id: string): Snippet[] {
+    snippetStore.write(snippetStore.read().filter((s) => s.id !== id))
+    return sortedSnippets()
+  },
+  delete: () => snippetStore.delete()
 }

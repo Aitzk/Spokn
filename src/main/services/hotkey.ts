@@ -1,7 +1,8 @@
 import { UiohookKey, uIOhook, type UiohookKeyboardEvent } from 'uiohook-napi'
+import type { HotkeyMode } from '../../shared/types'
 
 /**
- * System-wide hold-to-talk shortcut using a low-level keyboard hook
+ * System-wide hold-to-talk shortcuts (dictate and ask) using a low-level keyboard hook
  * (Electron's globalShortcut can't detect key release or a lone modifier).
  *
  * Behaviour:
@@ -70,20 +71,22 @@ function parse(shortcut: string): Parsed | null {
   return modifiers.length || key !== null ? { modifiers, key } : null
 }
 export interface HotkeyHandlers {
-  onPress(): void
-  onRelease(): void
-  onCancel(): void
+  onPress(mode: HotkeyMode): void
+  onRelease(mode: HotkeyMode): void
+  onCancel(mode: HotkeyMode): void
 }
 
-let parsed: Parsed | null = null
+export type HotkeyBindings = Record<HotkeyMode, string>
+
+let bindings: Array<{ mode: HotkeyMode; parsed: Parsed }> = []
 let handlers: HotkeyHandlers | null = null
 let started = false
 let suppressedUntil = 0
 const down = new Set<number>()
-let active = false
+/** The binding currently held, if any. */
+let active: { mode: HotkeyMode; parsed: Parsed } | null = null
 
-function comboHeld(): boolean {
-  if (!parsed) return false
+function comboHeld(parsed: Parsed): boolean {
   if (!parsed.modifiers.every((codes) => codes.some((c) => down.has(c)))) return false
   // Any other modifier held (including the other side, e.g. Left Ctrl for a
   // Right Ctrl shortcut) means a different combo.
@@ -92,11 +95,17 @@ function comboHeld(): boolean {
   return parsed.key === null ? true : down.has(parsed.key)
 }
 
-function isShortcutKey(code: number): boolean {
-  if (!parsed) return false
+/** More keys, and side-specific keys (RCtrl over Ctrl), win when two shortcuts match. */
+function specificity(parsed: Parsed): number {
+  const keys = parsed.modifiers.length + (parsed.key === null ? 0 : 1)
+  return keys * 10 - parsed.modifiers.flat().length
+}
+
+function isShortcutKey(parsed: Parsed, code: number): boolean {
   if (parsed.key === code) return true
   return parsed.modifiers.some((codes) => codes.includes(code))
 }
+
 function onKeyDown(e: UiohookKeyboardEvent): void {
   if (Date.now() < suppressedUntil) return
   const repeat = down.has(e.keycode)
@@ -104,30 +113,36 @@ function onKeyDown(e: UiohookKeyboardEvent): void {
   if (repeat) return
   if (active) {
     // Any other key while holding means the user is typing a normal shortcut.
-    if (!isShortcutKey(e.keycode)) {
-      active = false
-      handlers?.onCancel()
+    if (!isShortcutKey(active.parsed, e.keycode)) {
+      const mode = active.mode
+      active = null
+      handlers?.onCancel(mode)
     }
     return
   }
-  if (comboHeld()) {
-    active = true
-    handlers?.onPress()
+  let best: (typeof bindings)[number] | null = null
+  for (const b of bindings) {
+    if (comboHeld(b.parsed) && (!best || specificity(b.parsed) > specificity(best.parsed))) best = b
+  }
+  if (best) {
+    active = best
+    handlers?.onPress(best.mode)
   }
 }
 
 function onKeyUp(e: UiohookKeyboardEvent): void {
   down.delete(e.keycode)
   if (Date.now() < suppressedUntil) return
-  if (active && isShortcutKey(e.keycode)) {
-    active = false
-    handlers?.onRelease()
+  if (active && isShortcutKey(active.parsed, e.keycode)) {
+    const mode = active.mode
+    active = null
+    handlers?.onRelease(mode)
   }
 }
 
-export function startHotkey(shortcut: string, h: HotkeyHandlers): void {
+export function startHotkey(shortcuts: HotkeyBindings, h: HotkeyHandlers): void {
   handlers = h
-  setHotkey(shortcut)
+  setHotkeys(shortcuts)
   if (started) return
   uIOhook.on('keydown', onKeyDown)
   uIOhook.on('keyup', onKeyUp)
@@ -135,11 +150,15 @@ export function startHotkey(shortcut: string, h: HotkeyHandlers): void {
   started = true
 }
 
-export function setHotkey(shortcut: string): void {
-  parsed = parse(shortcut)
-  active = false
+export function setHotkeys(shortcuts: HotkeyBindings): void {
+  bindings = []
+  for (const mode of ['dictate', 'ask'] as const) {
+    const parsed = parse(shortcuts[mode])
+    if (parsed) bindings.push({ mode, parsed })
+    else console.warn(`[hotkey] Unsupported shortcut "${shortcuts[mode]}"`)
+  }
+  active = null
   down.clear()
-  if (!parsed) console.warn(`[hotkey] Unsupported shortcut "${shortcut}"`)
 }
 
 export function stopHotkey(): void {
@@ -149,13 +168,30 @@ export function stopHotkey(): void {
   started = false
 }
 
+/** Ignore the hook's own synthetic keys for a moment so they can't trigger a shortcut. */
+function suppress(ms: number): void {
+  suppressedUntil = Date.now() + ms
+  down.clear()
+  active = null
+}
+
+/** True while any Ctrl/Alt/Shift/Win key is physically held. */
+export function modifierHeld(): boolean {
+  for (const c of down) if (ALL_MODIFIER_CODES.has(c)) return true
+  return false
+}
+
+/** Copies the selection in the focused app with a simulated Ctrl+C. */
+export function sendCopy(): void {
+  suppress(400)
+  uIOhook.keyTap(UiohookKey.C, [UiohookKey.Ctrl])
+}
+
 /**
  * Pastes into the focused app with a simulated Ctrl+V. The hook ignores its
  * own synthetic keys for a moment so the paste can't trigger dictation.
  */
 export function sendPaste(): void {
-  suppressedUntil = Date.now() + 400
-  down.clear()
-  active = false
+  suppress(400)
   uIOhook.keyTap(UiohookKey.V, [UiohookKey.Ctrl])
 }

@@ -4,6 +4,7 @@ import { applySystemSettings, registerIpc } from './ipc'
 import { initStores, settings } from './storage/stores'
 import { startDictationHotkey } from './services/dictation'
 import { stopHotkey } from './services/hotkey'
+import { stopFocusCheck, warmUpFocusCheck } from './services/focus'
 import { createTray, destroyTray } from './tray'
 import { createMainWindow, markQuitting, showMainWindow } from './windows/mainWindow'
 import { createOverlayWindow } from './windows/overlayWindow'
@@ -37,6 +38,7 @@ if (!app.requestSingleInstanceLock()) {
     const startHidden = process.argv.includes('--hidden')
     createMainWindow({ showOnReady: !startHidden })
     createOverlayWindow()
+    warmUpFocusCheck()
     try {
       startDictationHotkey()
     } catch (error) {
@@ -51,6 +53,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('before-quit', () => {
     markQuitting()
     stopHotkey()
+    stopFocusCheck()
     destroyTray()
   })
 

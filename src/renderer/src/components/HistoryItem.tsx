@@ -1,4 +1,4 @@
-import { Check, Copy, Trash2 } from 'lucide-react'
+import { Check, Copy, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { HistoryEntry } from '../../../shared/types'
 import { formatDuration, formatTime } from '../lib/utils'
@@ -27,6 +27,14 @@ export function HistoryItem({ entry, onDelete }: { entry: HistoryEntry; onDelete
     <div className="group flex gap-4 px-4 py-3 transition-colors duration-150 hover:bg-surface-2/50">
       <span className="tabular w-[52px] shrink-0 pt-px text-[12px] text-faint">{formatTime(entry.createdAt)}</span>
       <div className="min-w-0 flex-1">
+        {entry.kind === 'ask' && entry.question && (
+          <div className="mb-1 flex items-start gap-1.5 text-[12px] leading-snug text-muted">
+            <Sparkles className="mt-[2px] size-3 shrink-0 text-accent" strokeWidth={2.25} />
+            <span data-selectable>
+              <span className="font-semibold text-accent">{entry.edited ? 'Edit' : 'Asked'}</span> “{entry.question}”
+            </span>
+          </div>
+        )}
         <p data-selectable className="text-[13px] leading-[1.6] text-fg">
           {entry.text}
         </p>

@@ -169,7 +169,7 @@ export function Hero() {
           className="mx-auto mb-8 inline-flex items-center gap-2 rounded-full border border-line-2 bg-ink-2/80 py-1 pr-3 pl-1 text-[13px] text-muted backdrop-blur"
         >
           <span className="rounded-full bg-orange px-2 py-0.5 text-[11px] font-bold text-ink">NEW</span>
-          Version 1.0 for Windows is here
+          Ask mode: questions and rewrites by voice
         </motion.div>
 
         <h1 className="text-[clamp(48px,9vw,112px)] leading-[0.95] font-bold tracking-[-0.055em]">
@@ -190,7 +190,7 @@ export function Hero() {
           className="mx-auto mt-8 max-w-xl text-[18px] leading-relaxed text-muted"
         >
           Hold a key, say what you mean, let go. Spokn turns your voice into clean, punctuated text, right where your
-          cursor is, in any Windows app.
+          cursor is, in any Windows app. Hold the other key to ask a question or rewrite what you selected.
         </motion.p>
 
         <motion.div

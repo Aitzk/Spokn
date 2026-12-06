@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { StrictMode, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { OverlayUpdate } from '../../shared/types'
-import { OverlayPill } from './components/overlay/OverlayPill'
+import { AnswerCard, OverlayPill } from './components/overlay/OverlayPill'
 import { createLevelEmitter, createPreviewLevelSource } from './services/levels'
 import './styles/global.css'
 
@@ -41,12 +41,17 @@ function OverlayApp() {
                 Preview with simulated audio
               </span>
             )}
-            <OverlayPill
-              state={update.state}
-              startedAt={update.startedAt}
-              message={update.message}
-              source={update.preview ? preview : live}
-            />
+            {update.state === 'answer' ? (
+              <AnswerCard question={update.question} answer={update.answer} />
+            ) : (
+              <OverlayPill
+                state={update.state}
+                startedAt={update.startedAt}
+                message={update.message}
+                mode={update.mode}
+                source={update.preview ? preview : live}
+              />
+            )}
           </motion.div>
         )}
       </AnimatePresence>

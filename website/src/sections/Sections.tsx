@@ -17,11 +17,12 @@ import { WindowsIcon } from './Hero'
  * from release/; the public site links to the GitHub release (override with
  * VITE_DOWNLOAD_URL).
  */
+const VERSION = __SPOKN_VERSION__
 const DOWNLOAD_URL =
   import.meta.env.VITE_DOWNLOAD_URL ??
   (import.meta.env.DEV
     ? '/download/Spokn-Setup.exe'
-    : 'https://github.com/Aitzk/Spokn/releases/download/v1.0.0/Spokn-Setup-1.0.0.exe')
+    : `https://github.com/Aitzk/Spokn/releases/download/v${VERSION}/Spokn-Setup-${VERSION}.exe`)
 
 /* ------------------------------------------------------------------ Nav */
 
@@ -45,6 +46,7 @@ export function Nav() {
           {[
             ['How it works', '#how'],
             ['Styles', '#styles'],
+            ['Ask mode', '#ask'],
             ['Features', '#features'],
             ['Privacy', '#privacy']
           ].map(([label, href]) => (
@@ -345,6 +347,59 @@ function SpeedRace() {
   )
 }
 
+/** "my email" -> the full address, typed out on a loop. */
+function SnippetDemo() {
+  const ITEMS = [
+    { say: 'my email', text: 'alex.morgan@gmail.com' },
+    { say: 'my address', text: '12 Harbour Street, Springfield' },
+    { say: 'sign off', text: 'Best regards, Alex' }
+  ]
+  const ref = useRef<HTMLDivElement>(null)
+  const inView = useInView(ref, { margin: '-80px' })
+  const [i, setI] = useState(0)
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (!inView) return
+    const item = ITEMS[i % ITEMS.length]
+    if (n <= item.text.length + 40) {
+      const id = setTimeout(() => setN((v) => v + 1), n === 0 ? 700 : 32)
+      return () => clearTimeout(id)
+    }
+    const id = setTimeout(() => {
+      setN(0)
+      setI((v) => v + 1)
+    }, 200)
+    return () => clearTimeout(id)
+  }, [inView, i, n])
+  const item = ITEMS[i % ITEMS.length]
+  return (
+    <div ref={ref} className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={item.say}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          className="inline-flex shrink-0 items-center gap-2 rounded-full border border-orange/40 bg-orange/10 px-3.5 py-1.5 text-[14px] font-semibold text-orange"
+        >
+          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+          </svg>
+          “{item.say}”
+        </motion.span>
+      </AnimatePresence>
+      <svg viewBox="0 0 24 24" className="hidden size-4 shrink-0 text-faint sm:block" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </svg>
+      <span className="min-w-0 flex-1 truncate rounded-xl border border-line-2 bg-ink px-4 py-2.5 text-[15px] font-medium text-fg">
+        {item.text.slice(0, Math.max(0, n - 4))}
+        <span className="ml-px inline-block h-[1.1em] w-[2px] translate-y-[3px] animate-blink bg-orange" />
+      </span>
+    </div>
+  )
+}
+
 const CHIPS = ['Kubernetes', 'Siobhán', 'PostgreSQL', 'Figma', 'Groq', 'Spokn', 'Next.js', 'Ana-Lucía']
 
 export function Features() {
@@ -392,21 +447,33 @@ export function Features() {
           </SpotCard>
         </Reveal>
 
-        <Reveal className="md:col-span-2" delay={0.05}>
+        <Reveal className="md:col-span-4" delay={0.05}>
           <SpotCard className="h-full">
-            <FeatureTitle title="Any shortcut" text="Right Ctrl, Ctrl+Win, F8. Left and right keys are told apart." />
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Keycap>Right Ctrl</Keycap>
-              <Keycap>Ctrl</Keycap>
-              <Keycap>Win</Keycap>
-              <Keycap>F8</Keycap>
-            </div>
+            <FeatureTitle
+              title="Snippets"
+              text="Say a short phrase and Spokn types the full text. Your email, your address, your sign-off, typed exactly as you saved it."
+            />
+            <SnippetDemo />
           </SpotCard>
         </Reveal>
 
         <Reveal className="md:col-span-2" delay={0.1}>
           <SpotCard className="h-full">
-            <FeatureTitle title="Searchable history" text="Every dictation saved on your PC, grouped by day. Copy anything back in one click." />
+            <FeatureTitle title="Two shortcuts, your keys" text="One to dictate, one to ask. Pick any key or combo, and left and right keys are told apart." />
+            <div className="mt-6 space-y-2.5 text-[13px] font-semibold text-muted">
+              <div className="flex items-center gap-2.5">
+                <Keycap>Right Ctrl</Keycap> Dictate
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Keycap>Left Ctrl</Keycap> Ask
+              </div>
+            </div>
+          </SpotCard>
+        </Reveal>
+
+        <Reveal className="md:col-span-3" delay={0.05}>
+          <SpotCard className="h-full">
+            <FeatureTitle title="Searchable history" text="Every dictation and every answer saved on your PC, grouped by day. Copy anything back in one click." />
             <div className="mt-6 space-y-2">
               {['Can we move the review to Thursday?', 'Grocery list: eggs, oat milk, coffee', 'Draft reply to Maya'].map((t, i) => (
                 <motion.div
@@ -425,7 +492,7 @@ export function Features() {
           </SpotCard>
         </Reveal>
 
-        <Reveal className="md:col-span-2" delay={0.15}>
+        <Reveal className="md:col-span-3" delay={0.1}>
           <SpotCard className="h-full">
             <FeatureTitle title="Keeps the ums, or not" text="Filter out filler words and false starts, or keep your thinking sounds in." />
             <p className="mt-6 text-[17px] font-semibold">
@@ -441,7 +508,7 @@ export function Features() {
             <div id="privacy" className="scroll-mt-28">
               <FeatureTitle
                 title="Private by design"
-                text="No account, no cloud. Your API key is encrypted with Windows data protection, and your history and dictionary never leave your PC. Audio goes to Groq only while you hold the key."
+                text="No account, no cloud. Your API key is encrypted with Windows data protection, and your history, dictionary and snippets never leave your PC. Audio, and text you ask Spokn to rewrite, goes to Groq only while you hold a key."
               />
             </div>
             <div className="flex shrink-0 gap-3">
@@ -526,7 +593,8 @@ export function Download() {
         </Reveal>
         <Reveal delay={0.1}>
           <p className="mx-auto mt-6 max-w-lg text-[17px] text-muted">
-            Free for Windows 10 and 11. Install it, paste your Groq API key, hold Right Ctrl. That's it.
+            Free for Windows 10 and 11. Install it, paste your Groq API key, hold Right Ctrl to talk and Left Ctrl to
+            ask. That's it.
           </p>
         </Reveal>
         <Reveal delay={0.15} className="mt-10 flex flex-col items-center gap-3">
@@ -538,7 +606,7 @@ export function Download() {
             <WindowsIcon className="size-5" />
             Download Spokn for Windows
           </a>
-          <span className="text-[13px] text-faint">Version 1.0.0 · 64-bit · about 116 MB</span>
+          <span className="text-[13px] text-faint">Version {VERSION} · 64-bit · about 116 MB</span>
         </Reveal>
       </div>
     </section>

@@ -27,6 +27,17 @@ export type LanguageCode =
  */
 export type WritingStyle = 'polished' | 'casual' | 'raw'
 
+/**
+ * Where Ask answers go:
+ *  - auto:   typed when you're in a text box, otherwise shown in a card and copied
+ *  - insert: always typed at the cursor
+ *  - card:   always shown in a card and copied
+ */
+export type AskOutput = 'auto' | 'insert' | 'card'
+
+/** The two things a held shortcut can do. */
+export type HotkeyMode = 'dictate' | 'ask'
+
 export interface Settings {
   general: {
     startWithWindows: boolean
@@ -45,6 +56,10 @@ export interface Settings {
     /** Remove um, uh and similar sounds (Polished and Casual; Raw always keeps them). */
     removeFillerWords: boolean
     autoInsert: boolean
+    /** Hold to ask a question or edit selected text, e.g. "RCtrl". */
+    askShortcut: string
+    /** Where Ask answers go: typed at the cursor, or shown in a card and copied. */
+    askOutput: AskOutput
   }
   privacy: {
     saveHistory: boolean
@@ -65,7 +80,9 @@ export const DEFAULT_SETTINGS: Settings = {
     language: 'auto',
     style: 'polished',
     removeFillerWords: true,
-    autoInsert: true
+    autoInsert: true,
+    askShortcut: 'RCtrl',
+    askOutput: 'auto'
   },
   privacy: {
     saveHistory: true
@@ -88,6 +105,12 @@ export interface HistoryEntry {
   createdAt: string
   /** Name of the app the text was inserted into, when known. */
   targetApp?: string
+  /** 'ask' for Ask mode answers; missing means a normal dictation. */
+  kind?: 'dictation' | 'ask'
+  /** Ask mode: the spoken question or instruction. */
+  question?: string
+  /** Ask mode: true when selected text was edited. */
+  edited?: boolean
 }
 
 export type DictionaryKind = 'word' | 'name' | 'term'
@@ -100,6 +123,22 @@ export interface DictionaryEntry {
   note?: string
   createdAt: string
   updatedAt: string
+}
+
+/** Say a short phrase ("my email"), Spokn types the full text. */
+export interface Snippet {
+  id: string
+  /** What you say, e.g. "my email". Matched ignoring case and punctuation. */
+  trigger: string
+  /** What Spokn types instead, exactly as written (may be several lines). */
+  text: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SnippetInput {
+  trigger: string
+  text: string
 }
 
 export interface DictionaryInput {
@@ -124,7 +163,7 @@ export type ConnectionResult =
 
 export type MicPermission = 'granted' | 'denied' | 'restricted' | 'not-determined' | 'unknown'
 
-export type OverlayState = 'hidden' | 'recording' | 'processing' | 'success' | 'error'
+export type OverlayState = 'hidden' | 'recording' | 'processing' | 'success' | 'error' | 'answer'
 
 export interface OverlayUpdate {
   state: OverlayState
@@ -133,6 +172,12 @@ export interface OverlayUpdate {
   /** True when the overlay shows simulated data for design review. */
   preview?: boolean
   message?: string
+  /** Ask mode changes the pill's look (sparkle, "Thinking"). */
+  mode?: HotkeyMode
+  /** Ask mode answer card: the question asked. */
+  question?: string
+  /** Ask mode answer card: the answer (also copied to the clipboard). */
+  answer?: string
 }
 
 export interface AppInfo {
@@ -144,7 +189,7 @@ export interface AppInfo {
   isDev: boolean
 }
 
-export type PageId = 'overview' | 'history' | 'dictionary' | 'settings'
+export type PageId = 'overview' | 'history' | 'dictionary' | 'snippets' | 'settings'
 
 export type DictationSource = 'hotkey' | 'manual'
 
@@ -198,6 +243,12 @@ export interface SpoknApi {
     add(input: DictionaryInput): Promise<DictionaryEntry[]>
     update(id: string, input: DictionaryInput): Promise<DictionaryEntry[]>
     remove(id: string): Promise<DictionaryEntry[]>
+  }
+  snippets: {
+    list(): Promise<Snippet[]>
+    add(input: SnippetInput): Promise<Snippet[]>
+    update(id: string, input: SnippetInput): Promise<Snippet[]>
+    remove(id: string): Promise<Snippet[]>
   }
   apiKey: {
     status(): Promise<ApiKeyStatus>

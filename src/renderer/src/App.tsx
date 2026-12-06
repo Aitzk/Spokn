@@ -8,6 +8,7 @@ import { TitleBar } from './components/TitleBar'
 import { Button, EmptyState } from './components/ui'
 import { DictionaryPage } from './pages/Dictionary'
 import { HistoryPage } from './pages/History'
+import { SnippetsPage } from './pages/Snippets'
 import { OverviewPage } from './pages/Overview'
 import { SettingsPage } from './pages/Settings'
 import type { SectionJump, SettingsSectionId } from './pages/settings/sections'
@@ -126,6 +127,7 @@ export function App() {
                 {page === 'overview' && <OverviewPage onNavigate={navigate} />}
                 {page === 'history' && <HistoryPage />}
                 {page === 'dictionary' && <DictionaryPage />}
+                {page === 'snippets' && <SnippetsPage />}
                 {page === 'settings' && <SettingsPage jump={jump} onActiveSection={setSettingsSection} />}
               </motion.div>
             </AnimatePresence>

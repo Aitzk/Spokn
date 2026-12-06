@@ -14,10 +14,10 @@ import { GROQ_KEYS_URL, type MicPermission, type Settings } from '../shared/type
 import { COLORS, isDev, isTrustedUrl } from './env'
 import { processDictation, reportRecordingFailure } from './services/dictation'
 import { testGroqConnection } from './services/groq'
-import { setHotkey } from './services/hotkey'
+import { setHotkeys } from './services/hotkey'
 import { getApiKeyStatus, removeApiKey, saveApiKey } from './services/secrets'
-import { dictionary, history, settings } from './storage/stores'
-import { parseDictionaryInput, parseId, parseOverlayUpdate, parseSettingsPatch } from './storage/validation'
+import { dictionary, history, settings, snippets } from './storage/stores'
+import { parseDictionaryInput, parseId, parseOverlayUpdate, parseSettingsPatch, parseSnippetInput } from './storage/validation'
 import { updateOverlay, sendOverlayLevel } from './windows/overlayWindow'
 import { getMainWindow } from './windows/mainWindow'
 
@@ -36,7 +36,7 @@ function handle(channel: string, handler: Handler): void {
 /** Applies settings that have an effect outside the renderer. */
 export function applySystemSettings(s: Settings): void {
   nativeTheme.themeSource = s.general.appearance
-  setHotkey(s.dictation.shortcut)
+  setHotkeys({ dictate: s.dictation.shortcut, ask: s.dictation.askShortcut })
   const bg = nativeTheme.shouldUseDarkColors ? COLORS.dark : COLORS.light
   getMainWindow()?.setBackgroundColor(bg)
 
@@ -87,6 +87,7 @@ export function registerIpc(): void {
   handle(IPC.appClearAllData, async () => {
     history.delete()
     dictionary.delete()
+    snippets.delete()
     settings.delete()
     await removeApiKey()
     applySystemSettings(settings.get())
@@ -115,6 +116,12 @@ export function registerIpc(): void {
   handle(IPC.dictionaryAdd, (_e, input) => dictionary.add(parseDictionaryInput(input)))
   handle(IPC.dictionaryUpdate, (_e, id, input) => dictionary.update(parseId(id), parseDictionaryInput(input)))
   handle(IPC.dictionaryRemove, (_e, id) => dictionary.remove(parseId(id)))
+
+  // Snippets
+  handle(IPC.snippetsList, () => snippets.list())
+  handle(IPC.snippetsAdd, (_e, input) => snippets.add(parseSnippetInput(input)))
+  handle(IPC.snippetsUpdate, (_e, id, input) => snippets.update(parseId(id), parseSnippetInput(input)))
+  handle(IPC.snippetsRemove, (_e, id) => snippets.remove(parseId(id)))
 
   // API key (plaintext never leaves the main process)
   handle(IPC.apiKeyStatus, () => getApiKeyStatus())

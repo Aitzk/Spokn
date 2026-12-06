@@ -1,6 +1,7 @@
 import { motion, useScroll, useSpring } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Ask } from './sections/Ask'
 import { Hero } from './sections/Hero'
 import { Download, Features, Footer, Marquee, Nav, Stats, Steps, Styles } from './sections/Sections'
 import './styles.css'
@@ -26,6 +27,7 @@ function Site() {
         <Marquee />
         <Steps />
         <Styles />
+        <Ask />
         <Features />
         <Stats />
         <Download />

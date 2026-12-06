@@ -25,7 +25,8 @@ export class JsonStore<T> {
     if (this.cache) return this.cache
     try {
       if (existsSync(this.filePath)) {
-        const raw = JSON.parse(readFileSync(this.filePath, 'utf8')) as unknown
+        // Strip a byte-order mark, which some editors add and JSON.parse rejects.
+        const raw = JSON.parse(readFileSync(this.filePath, 'utf8').replace(/^﻿/, '')) as unknown
         this.cache = this.sanitize(raw)
         return this.cache
       }

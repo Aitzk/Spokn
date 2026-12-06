@@ -53,6 +53,12 @@ const api: SpoknApi = {
     update: (id, input) => invoke(IPC.dictionaryUpdate, id, input),
     remove: (id) => invoke(IPC.dictionaryRemove, id)
   },
+  snippets: {
+    list: () => invoke(IPC.snippetsList),
+    add: (input) => invoke(IPC.snippetsAdd, input),
+    update: (id, input) => invoke(IPC.snippetsUpdate, id, input),
+    remove: (id) => invoke(IPC.snippetsRemove, id)
+  },
   apiKey: {
     status: () => invoke(IPC.apiKeyStatus),
     save: (key) => invoke(IPC.apiKeySave, key),

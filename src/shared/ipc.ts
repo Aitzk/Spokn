@@ -31,6 +31,11 @@ export const IPC = {
   dictionaryUpdate: 'dictionary:update',
   dictionaryRemove: 'dictionary:remove',
 
+  snippetsList: 'snippets:list',
+  snippetsAdd: 'snippets:add',
+  snippetsUpdate: 'snippets:update',
+  snippetsRemove: 'snippets:remove',
+
   apiKeyStatus: 'api-key:status',
   apiKeySave: 'api-key:save',
   apiKeyRemove: 'api-key:remove',

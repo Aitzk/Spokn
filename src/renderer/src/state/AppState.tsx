@@ -5,6 +5,7 @@ import type {
   DictationResult,
   DictationSource,
   DictionaryEntry,
+  Snippet,
   HistoryEntry,
   MicPermission,
   Settings,
@@ -42,6 +43,8 @@ interface AppStateValue {
   clearHistory(): Promise<void>
   dictionary: DictionaryEntry[]
   setDictionary(entries: DictionaryEntry[]): void
+  snippets: Snippet[]
+  setSnippets(entries: Snippet[]): void
   apiKey: ApiKeyStatus | null
   setApiKey(status: ApiKeyStatus): void
   mic: { permission: MicPermission; devices: AudioInputDevice[] }
@@ -64,6 +67,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [dictionary, setDictionary] = useState<DictionaryEntry[]>([])
+  const [snippets, setSnippets] = useState<Snippet[]>([])
   const [apiKey, setApiKey] = useState<ApiKeyStatus | null>(null)
   const [mic, setMic] = useState<{ permission: MicPermission; devices: AudioInputDevice[] }>({
     permission: 'unknown',
@@ -89,17 +93,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const reloadAll = useCallback(async () => {
     try {
-      const [i, s, h, d, k] = await Promise.all([
+      const [i, s, h, d, k, sn] = await Promise.all([
         window.spokn.app.getInfo(),
         window.spokn.settings.get(),
         window.spokn.history.list(),
         window.spokn.dictionary.list(),
-        window.spokn.apiKey.status()
+        window.spokn.apiKey.status(),
+        window.spokn.snippets.list()
       ])
       setInfo(i)
       setSettings(s)
       setHistory(h)
       setDictionary(d)
+      setSnippets(sn)
       setApiKey(k)
       setLoadError(null)
     } catch (error) {
@@ -281,6 +287,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       clearHistory,
       dictionary,
       setDictionary,
+      snippets,
+      setSnippets,
       apiKey,
       setApiKey,
       mic,
@@ -303,6 +311,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       removeHistory,
       clearHistory,
       dictionary,
+      snippets,
       apiKey,
       mic,
       refreshMic,

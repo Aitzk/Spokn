@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { BookA, ChevronDown, History, LayoutGrid, Settings2, type LucideIcon } from 'lucide-react'
+import { BookA, ChevronDown, History, LayoutGrid, Settings2, Zap, type LucideIcon } from 'lucide-react'
 import type { PageId } from '../../../shared/types'
 import { cn } from '../lib/utils'
 import { SETTINGS_SECTIONS, type SettingsSectionId } from '../pages/settings/sections'
@@ -10,6 +10,7 @@ export const NAV: Array<{ id: PageId; label: string; icon: LucideIcon }> = [
   { id: 'overview', label: 'Overview', icon: LayoutGrid },
   { id: 'history', label: 'History', icon: History },
   { id: 'dictionary', label: 'Dictionary', icon: BookA },
+  { id: 'snippets', label: 'Snippets', icon: Zap },
   { id: 'settings', label: 'Settings', icon: Settings2 }
 ]
 
