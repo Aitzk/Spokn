@@ -25,6 +25,7 @@ export function ShortcutRecorder({ value, onChange }: { value: string; onChange(
     const down = new Set<string>() // side-specific modifier tokens currently held
     let peak = new Set<string>() // every modifier pressed during this attempt
     let done = false
+    let lastLeftCtrlAt = -Infinity
 
     const finish = (shortcut: string | null) => {
       done = true
@@ -43,6 +44,17 @@ export function ShortcutRecorder({ value, onChange }: { value: string; onChange(
       if (e.code === 'Escape') return finish(null)
 
       const modToken = MODIFIER_CODE_TOKENS[e.code]
+      if (modToken === 'LCtrl') lastLeftCtrlAt = e.timeStamp
+      // AltGr (Right Alt on many European keyboards): Windows sends a fake Left
+      // Ctrl right before it. Drop that Left Ctrl so the shortcut is just Right Alt.
+      if (
+        modToken === 'RAlt' &&
+        down.has('LCtrl') &&
+        (e.getModifierState('AltGraph') || e.timeStamp - lastLeftCtrlAt < 50)
+      ) {
+        down.delete('LCtrl')
+        peak.delete('LCtrl')
+      }
       if (modToken) {
         down.add(modToken)
         peak.add(modToken)
@@ -69,6 +81,8 @@ export function ShortcutRecorder({ value, onChange }: { value: string; onChange(
       if (done) return
       const modToken = MODIFIER_CODE_TOKENS[e.code]
       if (!modToken) return
+      // The fake Left Ctrl from AltGr was already dropped; its release changes nothing.
+      if (!down.has(modToken)) return
       down.delete(modToken)
       showHeld()
       // All modifiers released without another key: a modifier-only shortcut.

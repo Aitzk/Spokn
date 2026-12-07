@@ -106,8 +106,32 @@ function isShortcutKey(parsed: Parsed, code: number): boolean {
   return parsed.modifiers.some((codes) => codes.includes(code))
 }
 
+/**
+ * AltGr (Right Alt on many European keyboards) arrives as a fake Left Ctrl
+ * press immediately followed by Right Alt. That Left Ctrl is dropped, so a
+ * "Right Alt" shortcut works and AltGr doesn't count as Left Ctrl.
+ */
+const ALTGR_WINDOW_MS = 50
+let leftCtrlDownAt = 0
+let altGrHeld = false
+
 function onKeyDown(e: UiohookKeyboardEvent): void {
   if (Date.now() < suppressedUntil) return
+  if (e.keycode === UiohookKey.Ctrl) {
+    // AltGr's own (repeated) fake Left Ctrl while it is held.
+    if (altGrHeld) return
+    if (!down.has(e.keycode)) leftCtrlDownAt = Date.now()
+  }
+  if (e.keycode === UiohookKey.AltRight && !down.has(e.keycode) && down.has(UiohookKey.Ctrl) && Date.now() - leftCtrlDownAt < ALTGR_WINDOW_MS) {
+    down.delete(UiohookKey.Ctrl)
+    altGrHeld = true
+    // A Left Ctrl shortcut that the fake press just started is undone.
+    if (active && active.parsed.modifiers.some((codes) => codes.includes(UiohookKey.Ctrl))) {
+      const mode = active.mode
+      active = null
+      handlers?.onCancel(mode)
+    }
+  }
   const repeat = down.has(e.keycode)
   down.add(e.keycode)
   if (repeat) return
@@ -131,6 +155,9 @@ function onKeyDown(e: UiohookKeyboardEvent): void {
 }
 
 function onKeyUp(e: UiohookKeyboardEvent): void {
+  if (e.keycode === UiohookKey.AltRight) altGrHeld = false
+  // The fake Left Ctrl's release: it was never counted as held.
+  if (e.keycode === UiohookKey.Ctrl && !down.has(e.keycode)) return
   down.delete(e.keycode)
   if (Date.now() < suppressedUntil) return
   if (active && isShortcutKey(active.parsed, e.keycode)) {
@@ -159,6 +186,7 @@ export function setHotkeys(shortcuts: HotkeyBindings): void {
   }
   active = null
   down.clear()
+  altGrHeld = false
 }
 
 export function stopHotkey(): void {
