@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowUpRight, BookA, Check, KeyRound, Mic, Sparkles, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
-import type { PageId, WritingStyle } from '../../../shared/types'
+import type { PageId } from '../../../shared/types'
 import { ActivityChart, useWeeklyWords } from '../components/ActivityChart'
 import { MicOrb } from '../components/MicOrb'
 import { Shortcut, StatusDot } from '../components/ui'
@@ -21,12 +21,6 @@ function useElapsed(startedAt: number | null): number {
     return () => clearInterval(id)
   }, [startedAt])
   return startedAt ? now - startedAt : 0
-}
-
-const STYLE_DESCRIPTIONS: Record<WritingStyle, string> = {
-  polished: 'Full punctuation and grammar',
-  casual: 'No commas or periods',
-  raw: 'Exactly as you said it'
 }
 
 function Label({ children }: { children: ReactNode }) {
@@ -195,8 +189,9 @@ export function OverviewPage({ onNavigate }: { onNavigate(page: PageId, section?
 
           {/* Writing style: plain text tabs */}
           {settings && (
-            <div className="mt-8 flex flex-col items-center gap-2">
-              <div className="flex items-center gap-1">
+            <div className="mt-8 flex justify-center">
+              {/* Equal-width slots, so the middle style sits exactly on the center line */}
+              <div className="grid grid-cols-3">
                 {STYLE_OPTIONS.map((o) => {
                   const active = settings.dictation.style === o.value
                   return (
@@ -204,23 +199,24 @@ export function OverviewPage({ onNavigate }: { onNavigate(page: PageId, section?
                       key={o.value}
                       onClick={() => void updateSettings({ dictation: { style: o.value } })}
                       className={cn(
-                        'relative px-3.5 py-1.5 text-[13.5px] font-semibold transition-colors duration-150',
+                        'flex w-[92px] justify-center py-1.5 text-[13.5px] font-semibold transition-colors duration-150',
                         active ? 'text-fg' : 'text-faint hover:text-muted'
                       )}
                     >
-                      {o.label}
-                      {active && (
-                        <motion.span
-                          layoutId="style-underline"
-                          className="absolute inset-x-3 -bottom-0.5 h-[2px] rounded-full bg-accent"
-                          transition={{ type: 'spring', stiffness: 600, damping: 45 }}
-                        />
-                      )}
+                      <span className="relative">
+                        {o.label}
+                        {active && (
+                          <motion.span
+                            layoutId="style-underline"
+                            className="absolute -inset-x-0.5 -bottom-[5px] h-[2px] rounded-full bg-accent"
+                            transition={{ type: 'spring', stiffness: 600, damping: 45 }}
+                          />
+                        )}
+                      </span>
                     </button>
                   )
                 })}
               </div>
-              <span className="text-[12px] text-faint">{STYLE_DESCRIPTIONS[settings.dictation.style]}</span>
             </div>
           )}
         </div>
