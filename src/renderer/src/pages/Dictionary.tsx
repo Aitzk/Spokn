@@ -201,7 +201,7 @@ export function DictionaryPage() {
             ref={termInput}
             value={draft.term}
             maxLength={80}
-            placeholder="Add a word, e.g. Kubernetes"
+            placeholder="Add a word, e.g. Schwarzenegger"
             onChange={(e) => setDraft((d) => ({ ...d, term: e.target.value }))}
             className="h-10 w-full bg-transparent text-[18px] font-semibold tracking-[-0.02em] text-fg outline-none placeholder:font-normal placeholder:text-faint"
             aria-label="New term"

@@ -400,7 +400,7 @@ function SnippetDemo() {
   )
 }
 
-const CHIPS = ['Kubernetes', 'Siobhán', 'PostgreSQL', 'Figma', 'Groq', 'Spokn', 'Next.js', 'Ana-Lucía']
+const CHIPS = ['Schwarzenegger', 'Siobhán', 'PostgreSQL', 'Figma', 'Groq', 'Spokn', 'Next.js', 'Ana-Lucía']
 
 export function Features() {
   return (
